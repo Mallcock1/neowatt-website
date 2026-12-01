@@ -6,10 +6,6 @@ const TEXT = {
   invalid: "Please enter a valid email address.",
   sending: "Submitting...",
   sent: "Thanks. Check your inbox for a link to confirm.",
-  // What the form said before confirmation emails existed. Shown only while the sign-up
-  // script published in Google is still the old one, which stores the address and sends
-  // no email. Remove this, and its branch below, once the new script is published.
-  sentNoEmail: "Thanks. We will send updates.",
   failed: "Sorry, that did not go through. Please try again, or email contact@neowatt.co.uk."
 };
 
@@ -59,9 +55,6 @@ export function bindEmailCaptureForm(formEl, endpointUrl) {
       .then((reply) => {
         if (reply.result === "ok") {
           show(TEXT.sent, "success");
-          input.value = "";
-        } else if (reply.result === "success") {
-          show(TEXT.sentNoEmail, "success"); // the old script's reply
           input.value = "";
         } else {
           show(reply.message === "invalid email" ? TEXT.invalid : TEXT.failed, "error");
