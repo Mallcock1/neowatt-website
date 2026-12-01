@@ -34,15 +34,18 @@ until step 6 is done.
 
 ## Sending a newsletter
 
-1. Write it as a Gmail draft, in the account that owns the sheet. Leave the "To" box
-   empty. Add pictures by web address (Insert photo > Web address), not by pasting or
-   attaching them.
+1. Write it as a Gmail draft, in the account that owns the sheet. Pictures pasted into
+   the text and attached files are sent as they are. Anything in "To", "Cc" or "Bcc" is
+   ignored: the list in the sheet decides who gets it.
 2. The unsubscribe link is added as a footer by itself. To place it yourself, type
    `{{unsubscribe}}` in the text, or make a link whose address is `{{unsubscribe}}`.
 3. In the sheet: Newsletter > Send test to me, type the draft's subject, and check the
    email that arrives.
 4. Newsletter > Send to all confirmed. If it stops at the time limit or the day's
    sending allowance, run it again: nobody is sent the same draft twice.
+
+Every subscriber gets their own full copy, so large pictures make a send slow. Keep the
+whole email to a few megabytes.
 
 Emails go from the Google account of whoever uses the menu. Confirmation emails go from
 the account that published the web app.

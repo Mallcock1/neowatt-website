@@ -359,32 +359,33 @@ function _pickDraft(ui) {
     return null;
   }
   const message = matches[0].getMessage();
-  if (message.getAttachments({ includeInlineImages: true, includeAttachments: true }).length) {
-    ui.alert(
-      'This draft has an attachment or a pasted image, which cannot be sent this way. ' +
-        'Remove it, and add pictures by web address (Insert photo > Web address).'
-    );
+  // The draft exactly as Gmail holds it, pictures and attachments included
+  const body = _parseMime(message.getRawContent(), true);
+  if (!_hasText(body)) {
+    ui.alert('This draft has no text in it.');
     return null;
   }
-  return {
-    id: matches[0].getId(),
-    subject: message.getSubject().trim(),
-    html: message.getBody(),
-    plain: message.getPlainBody()
-  };
+  return { id: matches[0].getId(), subject: message.getSubject().trim(), body: body };
 }
 
-/** One person's copy: their own unsubscribe link in the text and in the header */
+/**
+ * One person's copy. The draft is sent as Gmail built it, so pasted pictures and
+ * attachments arrive as written. Only the text is touched, to put in that person's
+ * unsubscribe link, and the headers are our own: the draft's To, Cc and Bcc are not used.
+ */
 function _sendNewsletter(from, to, draft, token) {
-  const body = _personalise(draft, _unsubscribeLink(token));
-  const raw = _buildRaw({
-    from: from,
-    to: to,
-    subject: draft.subject,
-    plain: body.plain,
-    html: body.html,
-    oneClick: WEB_APP_URL + '?action=unsubscribe&token=' + token
-  });
+  const link = _unsubscribeLink(token);
+  const raw =
+    [
+      'From: ' + _encodeHeader(SENDER_NAME) + ' <' + from + '>',
+      'To: ' + to,
+      'Subject: ' + _encodeHeader(draft.subject),
+      'MIME-Version: 1.0',
+      'List-Unsubscribe: <' + WEB_APP_URL + '?action=unsubscribe&token=' + token + '>',
+      'List-Unsubscribe-Post: List-Unsubscribe=One-Click'
+    ].join('\r\n') +
+    '\r\n' +
+    _renderMime(draft.body, (kind, text) => _personalise(kind, text, link));
   Gmail.Users.Messages.send({ raw: Utilities.base64EncodeWebSafe(raw) }, 'me');
 }
 
@@ -393,57 +394,123 @@ function _unsubscribeLink(token) {
 }
 
 /**
- * Puts the link wherever the draft says {{unsubscribe}}: as the address of a link, or as
- * a word in the text. A draft that does not mention it gets a footer with the link.
+ * Puts the link wherever the text says {{unsubscribe}}: as the address of a link, or as
+ * a word. Text that does not mention it gets a footer with the link. `kind` is 'html'
+ * or 'plain': an email carries the same words both ways.
  */
-function _personalise(draft, link) {
+function _personalise(kind, text, link) {
   const mark = '(?:\\{\\{|%7B%7B)\\s*unsubscribe\\s*(?:\\}\\}|%7D%7D)';
-  const anywhere = new RegExp(mark, 'i');
-  const asAddress = new RegExp('href="[^"]*' + mark + '[^"]*"', 'gi');
-  const asWord = new RegExp(mark, 'gi');
-  const anchor = '<a href="' + link + '">' + _escapeHtml(TEXT.unsubscribeLabel) + '</a>';
-
-  let html = draft.html;
-  if (anywhere.test(html)) {
-    html = html.replace(asAddress, 'href="' + link + '"').replace(asWord, anchor);
-  } else {
-    html +=
-      '<p style="margin-top:32px;font-size:12px;color:#666666">' + _escapeHtml(TEXT.footer) + ' ' + anchor + '</p>';
+  const mentioned = new RegExp(mark, 'i').test(text);
+  if (kind === 'html') {
+    const anchor = '<a href="' + link + '">' + _escapeHtml(TEXT.unsubscribeLabel) + '</a>';
+    if (!mentioned) {
+      return text + '<p style="margin-top:32px;font-size:12px;color:#666666">' + _escapeHtml(TEXT.footer) + ' ' + anchor + '</p>';
+    }
+    return text
+      .replace(new RegExp('href="[^"]*' + mark + '[^"]*"', 'gi'), 'href="' + link + '"')
+      .replace(new RegExp(mark, 'gi'), anchor);
   }
-  let plain = draft.plain;
-  if (anywhere.test(plain)) {
-    plain = plain.replace(new RegExp('(?:https?://)?' + mark + '/?', 'gi'), link);
-  } else {
-    plain += '\n\n' + TEXT.footer + '\n' + TEXT.unsubscribeLabel + ': ' + link;
-  }
-  return { html: html, plain: plain };
+  if (!mentioned) return text + '\n\n' + TEXT.footer + '\n' + TEXT.unsubscribeLabel + ': ' + link;
+  return text.replace(new RegExp('(?:https?://)?' + mark + '/?', 'gi'), link);
 }
 
-/** The email as raw text, which is the only way to give it the unsubscribe headers */
-function _buildRaw(m) {
-  const boundary = 'neowatt_' + Utilities.getUuid().replace(/-/g, '');
-  const part = (type, text) =>
-    [
-      '--' + boundary,
-      'Content-Type: ' + type + '; charset=UTF-8',
+/********* THE DRAFT AS AN EMAIL *********/
+// An email is a tree. A "multipart" holds other parts, divided by a boundary line: the
+// text as plain and as HTML, the pictures shown in it, the attachments. The draft is read
+// into that tree once. Each copy is then written out again with the text parts changed
+// and every other part exactly as it was.
+
+/**
+ * Reads raw email text into { type, parts, boundary } for a multipart,
+ * { kind, text } for the plain or HTML words, or { head, body } for anything else.
+ * `top` is the whole message, whose own headers (From, Date and so on) are dropped.
+ */
+function _parseMime(raw, top) {
+  const text = String(raw).replace(/\r?\n/g, '\r\n');
+  const cut = text.indexOf('\r\n\r\n');
+  const head = cut < 0 ? text : text.slice(0, cut);
+  const body = cut < 0 ? '' : text.slice(cut + 4);
+  // A long header runs over several lines, the later ones indented
+  const field = (name) => {
+    const found = new RegExp('(?:^|\\r\\n)(' + name + ':[^\\r\\n]*(?:\\r\\n[ \\t][^\\r\\n]*)*)', 'i').exec(head);
+    return found ? found[1] : '';
+  };
+  const flat = (name) => field(name).replace(/\r\n[ \t]+/g, ' ').replace(/^[^:]*:\s*/, '');
+  const contentType = flat('Content-Type') || 'text/plain';
+  const type = contentType.split(';')[0].trim().toLowerCase();
+
+  if (type.indexOf('multipart/') === 0) {
+    const boundary = (/boundary\s*=\s*(?:"([^"]+)"|([^;\s]+))/i.exec(contentType) || []).slice(1).join('');
+    if (!boundary) throw new Error('This draft could not be read (a part has no boundary).');
+    const line = new RegExp(
+      '(?:^|\\r\\n)--' + boundary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(--)?[ \\t]*(?=\\r\\n|$)',
+      'g'
+    );
+    const parts = [];
+    let from = -1;
+    let found;
+    while ((found = line.exec(body))) {
+      if (from >= 0) parts.push(_parseMime(body.slice(from, found.index), false));
+      if (found[1]) break;
+      from = line.lastIndex + 2; // past the line break that ends the boundary line
+    }
+    return { head: top ? field('Content-Type') : head, boundary: boundary, parts: parts };
+  }
+
+  const attached = /^attachment/i.test(flat('Content-Disposition'));
+  if ((type === 'text/plain' || type === 'text/html') && !attached) {
+    const encoding = flat('Content-Transfer-Encoding').trim().toLowerCase();
+    const charset = (/charset\s*=\s*"?([^";\s]+)/i.exec(contentType) || [])[1] || 'UTF-8';
+    let words = body;
+    if (encoding === 'base64') {
+      words = Utilities.newBlob(Utilities.base64Decode(body.replace(/\s+/g, ''))).getDataAsString(charset);
+    } else if (encoding === 'quoted-printable') {
+      words = Utilities.newBlob(_decodeQuotedPrintable(body)).getDataAsString(charset);
+    }
+    // Without the blank line Gmail leaves at the end, so that a footer follows on directly
+    return { kind: type === 'text/html' ? 'html' : 'plain', text: words.replace(/\s+$/, '') };
+  }
+  return { head: head, body: body };
+}
+
+/** Whether the tree has any words in it to send */
+function _hasText(node) {
+  if (node.parts) return node.parts.some(_hasText);
+  return node.kind !== undefined && node.text.trim() !== '';
+}
+
+/** Writes the tree out as email text, passing the words through `edit(kind, text)` */
+function _renderMime(node, edit) {
+  if (node.parts) {
+    const inside = node.parts.map((part) => '--' + node.boundary + '\r\n' + _renderMime(part, edit));
+    return node.head + '\r\n\r\n' + inside.join('\r\n') + '\r\n--' + node.boundary + '--\r\n';
+  }
+  if (node.kind !== undefined) {
+    return [
+      'Content-Type: text/' + node.kind + '; charset=UTF-8',
       'Content-Transfer-Encoding: base64',
       '',
-      Utilities.base64Encode(text, Utilities.Charset.UTF_8).replace(/.{76}/g, '$&\r\n')
+      Utilities.base64Encode(edit(node.kind, node.text), Utilities.Charset.UTF_8).replace(/.{76}(?=.)/g, '$&\r\n')
     ].join('\r\n');
-  return [
-    'From: ' + _encodeHeader(SENDER_NAME) + ' <' + m.from + '>',
-    'To: ' + m.to,
-    'Subject: ' + _encodeHeader(m.subject),
-    'MIME-Version: 1.0',
-    'List-Unsubscribe: <' + m.oneClick + '>',
-    'List-Unsubscribe-Post: List-Unsubscribe=One-Click',
-    'Content-Type: multipart/alternative; boundary="' + boundary + '"',
-    '',
-    part('text/plain', m.plain),
-    part('text/html', m.html),
-    '--' + boundary + '--',
-    ''
-  ].join('\r\n');
+  }
+  return node.head + '\r\n\r\n' + node.body;
+}
+
+/** Quoted-printable (=E2=9C=93, and = at the end of a line to join it to the next) as bytes */
+function _decodeQuotedPrintable(text) {
+  const joined = text.replace(/=[ \t]*\r\n/g, '');
+  const bytes = [];
+  for (let i = 0; i < joined.length; i++) {
+    const hex = joined.charAt(i) === '=' ? joined.substr(i + 1, 2) : '';
+    if (/^[0-9A-Fa-f]{2}$/.test(hex)) {
+      const value = parseInt(hex, 16);
+      bytes.push(value > 127 ? value - 256 : value); // Apps Script bytes run from -128 to 127
+      i += 2;
+    } else {
+      bytes.push(joined.charCodeAt(i) & 127);
+    }
+  }
+  return bytes;
 }
 
 /** A header value: as it is when plain, otherwise as encoded words short enough to fold */
@@ -563,7 +630,7 @@ function _newToken() {
 }
 
 function _normalizeEmail(raw) {
-  return String(raw || '').trim().toLowerCase().replace(/​/g, ''); // strip zero-width chars
+  return String(raw || '').trim().toLowerCase().replace(/\u200B/g, ''); // strip zero-width chars
 }
 
 function _escapeHtml(text) {
