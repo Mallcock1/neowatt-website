@@ -252,6 +252,7 @@ function deleteOldUnconfirmed() {
 }
 
 function sendTestToMe() {
+  _askForPermissions();
   const ui = SpreadsheetApp.getUi();
   try {
     const draft = _pickDraft(ui);
@@ -267,6 +268,7 @@ function sendTestToMe() {
 }
 
 function sendToAllConfirmed() {
+  _askForPermissions();
   const ui = SpreadsheetApp.getUi();
   try {
     const sheet = _sheet();
@@ -337,6 +339,15 @@ function sendToAllConfirmed() {
   } catch (err) {
     ui.alert(err.message);
   }
+}
+
+/**
+ * Google lets the permissions this script needs be granted one at a time, so one can have
+ * been left unticked (reading Gmail drafts, say). This stops the run and shows Google's
+ * permission screen again if any is missing, rather than failing half-way with an error.
+ */
+function _askForPermissions() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
 }
 
 /** Asks which Gmail draft to send. Null (after saying why) if it cannot be used. */
