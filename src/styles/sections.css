@@ -658,6 +658,15 @@ main {
   display: none;
 }
 
+/* The field only bots fill in: off the page, and out of the form's layout */
+.newsletter-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .form-status {
   min-height: 1.4em;
   font-size: 0.8rem;

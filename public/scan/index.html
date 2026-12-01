@@ -6,18 +6,19 @@
     <title>NEOWATT Scan Redirect</title>
     <meta name="robots" content="noindex,nofollow" />
 
-    <!-- Keep this URL as the single source of truth for the scan destination. -->
+    <!-- Keep this URL as the single source of truth for the scan destination.
+         ?src=scan records on the newsletter list that a sign-up came from the QR code. -->
     <script>
-      const TARGET_URL = "https://neowatt.co.uk/";
+      const TARGET_URL = "https://neowatt.co.uk/?src=scan";
       window.location.replace(TARGET_URL);
     </script>
 
     <noscript>
-      <meta http-equiv="refresh" content="0;url=https://neowatt.co.uk/" />
+      <meta http-equiv="refresh" content="0;url=https://neowatt.co.uk/?src=scan" />
     </noscript>
   </head>
   <body>
     <p>Redirecting...</p>
-    <p>If you are not redirected, <a href="https://neowatt.co.uk/">continue to NEOWATT</a>.</p>
+    <p>If you are not redirected, <a href="https://neowatt.co.uk/?src=scan">continue to NEOWATT</a>.</p>
   </body>
 </html>

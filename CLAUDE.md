@@ -49,6 +49,13 @@ npm run preview    # serve the built dist/ locally
   - `HAPS/`, `VLEO/`, `linktree/`, `privacy/`, `scan/` — standalone static
     sub-pages (dev-server middleware in `vite.config.js` mirrors this locally).
     They use the logo and favicon from `assets/`.
+  - `newsletter/` — where the links in our emails land: `?confirm=<token>` and
+    `?unsubscribe=<token>`. It calls the sign-up script.
+- `apps-script/newsletter.gs` — the Google Apps Script behind the newsletter (sign-up,
+  confirmation, unsubscribe, sending), attached to the sign-up sheet. Not part of the
+  build: this copy is the source, and is pasted into the Apps Script editor by hand and
+  published there as a new version of the existing deployment. The script's address is
+  in `src/main.js`, `public/newsletter/index.html` and the script itself.
 
 ## Gotchas
 

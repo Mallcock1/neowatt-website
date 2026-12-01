@@ -25,17 +25,19 @@ export default defineConfig({
       // In production, Vite copies public/ to dist/ and the host serves it correctly.
       name: "serve-static-subpages",
       configureServer(server) {
-        const pages = ["VLEO", "HAPS", "linktree", "privacy"];
+        const pages = ["VLEO", "HAPS", "linktree", "privacy", "newsletter"];
         server.middlewares.use((req, res, next) => {
+          // The newsletter page is opened with a query (?confirm=...), which is not part of the path
+          const [pathname, query] = req.url.split("?");
           for (const page of pages) {
             // Redirect /<name> → /<name>/ so relative URLs (logo, etc.) resolve correctly
-            if (req.url === `/${page}`) {
+            if (pathname === `/${page}`) {
               res.statusCode = 301;
-              res.setHeader("Location", `/${page}/`);
+              res.setHeader("Location", `/${page}/${query ? `?${query}` : ""}`);
               res.end();
               return;
             }
-            if (req.url === `/${page}/`) {
+            if (pathname === `/${page}/`) {
               const file = path.resolve(__dirname, `public/${page}/index.html`);
               res.setHeader("Content-Type", "text/html");
               res.end(fs.readFileSync(file));
