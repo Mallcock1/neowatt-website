@@ -422,7 +422,9 @@ function _personalise(kind, text, link) {
       .replace(new RegExp(mark, 'gi'), anchor);
   }
   if (!mentioned) return text + '\n\n' + TEXT.footer + '\n' + TEXT.unsubscribeLabel + ': ' + link;
-  return text.replace(new RegExp('(?:https?://)?' + mark + '/?', 'gi'), link);
+  // In angle brackets, so that whatever is written straight after it (a full stop, the *
+  // Gmail puts round italics) is not taken as part of the link
+  return text.replace(new RegExp('<?(?:https?://)?' + mark + '/?>?', 'gi'), '<' + link + '>');
 }
 
 /********* THE DRAFT AS AN EMAIL *********/
