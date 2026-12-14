@@ -428,6 +428,12 @@ main {
   color: var(--text);
 }
 
+/* A founder's name, when it links out, keeps the name's size and colour */
+.founders li p:not(.label) a {
+  font-size: inherit;
+  color: inherit;
+}
+
 /* The team page is the tallest: sit it just below the nav bar, and tighten it on
    short screens so it always fits */
 #team .panel-copy {

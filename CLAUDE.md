@@ -59,9 +59,11 @@ npm run preview    # serve the built dist/ locally
 
 ## Gotchas
 
-- The co-founder is in stealth: the headshot and two of the "experience from"
-  logos are blurred in the image files themselves. Do not add the originals, his
-  name or his LinkedIn to the page until told he is out of stealth.
+- Co-founder Jamie: the page shows his headshot and first name only. Do not add
+  his surname or his LinkedIn, or link his name anywhere, unless told to.
+  Headshot originals: `NEOWATT/People/Headshots/Daniel-Samray-Nov2026` on the
+  shared Drive; the team photos and "experience from" logos also sit on slide 7
+  of the pitch deck.
 - `dist/` is build output — never commit it or edit it by hand.
 - Default Vite base path (`/`) is correct for the apex custom domain; do not set
   a subpath `base`.
