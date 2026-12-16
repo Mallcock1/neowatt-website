@@ -971,7 +971,7 @@ export function initAscent(canvas, { reducedMotion = false } = {}) {
     // Page dims on the final approach to the dark satellite, and lifts as it powers
     const dim = 0.45 * smoothstep(1.85, 1.97, kc) * (1 - powered1);
 
-    return { altitude: alt, dim };
+    return { dim };
   }
 
   // True once after something changed without a scroll (the land mask finishing loading)

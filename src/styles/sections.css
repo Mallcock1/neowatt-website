@@ -96,113 +96,86 @@ main {
   }
 }
 
-/* ---------- Instrument readout ---------- */
-.hud {
+/* ---------- Dots: a line with one per stop. Hidden on the opening screen ---------- */
+.dots {
   position: fixed;
   top: 50%;
-  right: var(--gutter);
+  right: calc(var(--gutter) - 8px);
   z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 28px;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.hud-readout {
   display: grid;
-  justify-items: end;
-  gap: 4px;
-  text-align: right;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%);
+  transition: opacity 400ms, visibility 0s 400ms;
 }
 
-.hud-alt {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--text);
+.is-scrolled .dots {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 400ms;
 }
 
-.hud-stage {
-  color: var(--beam);
-  font-weight: 700;
+.no-webgl .dots {
+  display: none;
 }
 
-/* Altimeter: log scale with clickable ticks and a marker at the current altitude */
-.hud-scale {
-  position: relative;
-  width: 1px;
-  height: 46vh;
-  margin-right: 4px;
-  background: var(--line-strong);
-  pointer-events: auto;
-}
-
-.hud-tick {
+/* The line, from the middle of the first dot to the middle of the last */
+.dots::before {
+  content: "";
   position: absolute;
-  right: -3px;
-  width: 7px;
-  height: 1px;
+  inset: 20px auto 20px calc(50% - 0.5px);
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.dots button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 40px;
   padding: 0;
   border: 0;
-  background: var(--line-strong);
+  background: none;
   cursor: pointer;
 }
 
-.hud-tick::before {
+.dots button::before {
   content: "";
-  position: absolute;
-  inset: -12px -8px -12px -90px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7d8194;
+  transition: background-color 200ms, transform 200ms;
 }
 
-.hud-tick em {
-  position: absolute;
-  right: 14px;
-  top: -0.6em;
-  font-family: var(--font-body);
-  font-size: 0.66rem;
-  font-style: normal;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--text-muted);
-  transition: color 200ms;
+.dots button:hover::before {
+  background: var(--text);
 }
 
-.hud-tick:hover em,
-.hud-tick:focus-visible em {
-  color: var(--text);
+.dots button[aria-current="true"]::before {
+  background: var(--beam);
+  transform: scale(1.7);
 }
 
-.hud-scale-marker {
-  position: absolute;
-  left: -4px;
-  width: 9px;
-  height: 9px;
-  margin-bottom: -4px;
-  border: 1px solid var(--beam);
-  background: var(--accent);
-  /* No transition: this is repositioned every frame, and retargeting a CSS
-     transition each frame collapses Chromium's compositor after a few seconds. */
-}
-
+/* Phones: inside the margin, clear of the copy */
 @media (max-width: 760px) {
-  .hud {
-    top: 76px;
-    gap: 16px;
-    transform: none;
+  .dots {
+    right: 0;
   }
 
-  .hud-scale {
-    display: none;
+  .dots button {
+    width: 20px;
+    height: 32px;
   }
 
-  .hud-alt {
-    font-size: 1.05rem;
+  .dots::before {
+    inset-block: 16px;
+  }
+
+  .dots button::before {
+    width: 5px;
+    height: 5px;
   }
 }
 
@@ -432,6 +405,22 @@ main {
 .founders li p:not(.label) a {
   font-size: inherit;
   color: inherit;
+}
+
+/* Links in the hiring note keep the size of the text around them; the open role stands out */
+.growing p a {
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.growing .growing-role a {
+  font-weight: 600;
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.growing .growing-role a:hover {
+  color: var(--beam);
 }
 
 /* The team page is the tallest: sit it just below the nav bar, and tighten it on
@@ -714,6 +703,11 @@ main {
   text-decoration: none;
 }
 
+.footer-links {
+  display: flex;
+  gap: 24px;
+}
+
 .footer a:hover {
   color: var(--text);
 }
@@ -764,7 +758,8 @@ main {
   background: #070a14;
 }
 
-.menu button {
+.menu button,
+.menu a {
   display: block;
   width: 100%;
   padding: 11px 22px;
@@ -775,34 +770,24 @@ main {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-align: left;
+  text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
 }
 
 .menu button:hover,
-.menu button:focus-visible {
+.menu button:focus-visible,
+.menu a:hover,
+.menu a:focus-visible {
   color: var(--text);
   background: rgba(132, 121, 208, 0.18);
 }
 
-/* ---------- Altitude readout: hidden on the opening screen ---------- */
-.hud {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 400ms, visibility 0s 400ms;
-}
-
-.is-scrolled .hud {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 400ms;
-}
-
 /* ---------- Small screens ---------- */
 @media (max-width: 760px) {
-  /* Copy above the satellite starts below the altitude readout, however tall it is */
+  /* Copy above the satellite starts below the nav bar, however tall it is */
   .m-above .panel-copy {
-    top: 150px;
+    top: 110px;
   }
 
   .js .m-above .panel-copy {
@@ -825,11 +810,10 @@ main {
 }
 
 @media (max-width: 760px) {
-  /* Start below the altitude readout */
   .panel.is-tall .panel-copy,
   .js .panel.is-tall .panel-copy,
   .js .panel.is-tall.is-in .panel-copy {
-    padding-top: 150px;
+    padding-top: 104px;
   }
 
   .panel-contact {
@@ -841,7 +825,7 @@ main {
 .fade {
   position: fixed;
   inset: 0;
-  z-index: 40; /* over the scene, copy and readout; under the nav bar */
+  z-index: 40; /* over the scene, copy and dots; under the nav bar */
   background: var(--bg);
   opacity: 0;
   pointer-events: none;
@@ -852,10 +836,9 @@ main {
   opacity: 1;
 }
 
-/* Phones: the team heading sits below the altitude readout */
+/* Phones: the team page, tightened to fit */
 @media (max-width: 760px) {
   #team .panel-copy {
-    top: calc(50% + 72px);
     gap: 9px;
   }
 
@@ -888,5 +871,46 @@ main {
 
   #team .supported {
     order: 4;
+  }
+}
+
+/* Phones and narrow windows: clear space between the groups on the team page. Shorter
+   founder captions and one row of supporters make room for it. */
+@media (max-width: 760px) {
+  #team .founders {
+    grid-template-columns: repeat(2, 132px); /* "CEO & Co-founder" on one line */
+  }
+
+  #team .founders img {
+    aspect-ratio: 11 / 10;
+  }
+
+  #team .label.experience,
+  #team .growing,
+  #team .label.supported {
+    margin-top: 20px;
+  }
+
+  #team .logo-row.supported {
+    gap: 18px 16px;
+  }
+
+  #team .logo-row.supported img {
+    height: calc(var(--h) * 0.82);
+  }
+
+  /* Scrolling anyway, so there is room for more */
+  #team.is-tall .label.experience,
+  #team.is-tall .growing,
+  #team.is-tall .label.supported {
+    margin-top: 32px;
+  }
+}
+
+/* Wider windows: the same idea, where the columns leave less to separate */
+@media (min-width: 761px) {
+  #team .label.experience,
+  #team .label.supported {
+    margin-top: 10px;
   }
 }

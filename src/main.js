@@ -8,15 +8,6 @@ import { initAscent } from "./scene";
 const NEWSLETTER_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwp6yVhEvSS5paW-viO8SgCOGNKb2QHhi27FByRXu7LCUHovFD1-ND59oTq7-cRG76EbA/exec";
 
-const STAGE_NAMES = ["Low Earth orbit", "Low Earth orbit", "Low Earth orbit", "Very low Earth orbit", "Medium Earth orbit", "High Earth orbit", "High Earth orbit"];
-
-// Altimeter ticks: [altitude km, label, stop index to jump to]
-const TICKS = [
-  [250, "250 km", 3],
-  [500, "500 km", 2],
-  [20000, "20,000 km", 4]
-];
-
 // Within each panel the camera is parked for the first HOLD of the scroll
 // (with a slow creep so scrolling always gives feedback), then rides to the
 // next stop over the remainder. Panels are tall so one wheel notch moves the
@@ -38,11 +29,12 @@ const SWIPE_MIN_PX = 16;
 const PARKED = 0.004;
 // The wheel counts as still turning for this long after its last event
 const WHEEL_ACTIVE_MS = 300;
-// Menu: [label, panel to jump to]
+// Menu: [label, panel to jump to, or the address of another page]
 const MENU = [
   ["Home", 0],
   ["Vision", 4],
   ["Team", 5],
+  ["Careers", "/careers/"],
   ["Contact", 6]
 ];
 
@@ -51,10 +43,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matc
 const panels = [...document.querySelectorAll(".panel")];
 // A panel can shorten its own pause with data-hold (the hero leaves quickly)
 const holdOf = (i) => Number(panels[i].dataset.hold ?? HOLD);
-const hudAlt = document.getElementById("hud-alt");
-const hudStage = document.getElementById("hud-stage");
-const hudScale = document.getElementById("hud-scale");
-const hudMarker = document.getElementById("hud-marker");
+const dots = document.getElementById("dots");
 const dimEl = document.getElementById("dim");
 const scrollHint = document.getElementById("scroll-hint");
 
@@ -88,17 +77,6 @@ function scrollState() {
 const stopStart = (i) => panelTop(i);
 const rideStart = (i) => panelTop(i) + holdOf(i) * panelSpan(i);
 const stopEnd = (i) => rideStart(i) - 2;
-
-function formatKm(km) {
-  if (km < 1) return `${Math.max(0, Math.round(km * 1000))} m`;
-  if (km < 100) return `${km.toFixed(1)} km`;
-  return `${Math.round(km).toLocaleString("en-GB")} km`;
-}
-
-// Log altimeter scale: 100 km at the bottom, high orbit at the top
-const LOG_MIN = Math.log10(100);
-const LOG_MAX = Math.log10(36000);
-const scaleFraction = (km) => Math.min(Math.max((Math.log10(Math.max(km, 100)) - LOG_MIN) / (LOG_MAX - LOG_MIN), 0), 1);
 
 // ---------- Scroll control: smooth jumps, idle magnet, keyboard ----------
 let scrollAnim = null; // the one scroll animation in flight: { raf, dir }
@@ -336,7 +314,11 @@ function runSettle(key) {
 function buildMenu() {
   const button = document.getElementById("menu-button");
   const menu = document.getElementById("menu");
-  menu.innerHTML = MENU.map(([name, stop]) => `<li><button type="button" data-stop="${stop}">${name}</button></li>`).join("");
+  menu.innerHTML = MENU.map(([name, to]) =>
+    typeof to === "string"
+      ? `<li><a href="${to}">${name}</a></li>`
+      : `<li><button type="button" data-stop="${to}">${name}</button></li>`
+  ).join("");
   const setOpen = (open) => {
     menu.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
@@ -365,17 +347,14 @@ function markTallPanels() {
   });
 }
 
-function buildScale() {
-  hudScale.insertAdjacentHTML(
-    "beforeend",
-    TICKS.map(
-      ([km, text, stop]) =>
-        `<button class="hud-tick" type="button" style="bottom:${scaleFraction(km) * 100}%" data-stop="${stop}" aria-label="Go to ${text}"><em>${text}</em></button>`
-    ).join("")
-  );
-  hudScale.addEventListener("click", (e) => {
-    const tick = e.target.closest("[data-stop]");
-    if (tick) fadeToStop(Number(tick.dataset.stop));
+// One dot per panel, named for screen readers by the panel's heading
+function buildDots() {
+  panels.forEach((panel, i) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("aria-label", panel.querySelector("h1, h2").textContent);
+    dot.addEventListener("click", () => goToPanel(i));
+    dots.append(dot);
   });
 }
 
@@ -393,7 +372,6 @@ function initScene() {
 
   let key = scrollState().key;
   let creep = 0;
-  let lastStageText = "";
   let lastRendered = null;
   let lastTime = null;
   // Resizing clears the canvas and can change the framing, so force a redraw
@@ -420,16 +398,8 @@ function initScene() {
     const stamp = `${key}|${creep}`;
     if (stamp !== lastRendered || scene.takeDirty()) {
       lastRendered = stamp;
-      const { altitude, dim } = scene.render(key, time, creep);
+      const { dim } = scene.render(key, time, creep);
 
-      hudAlt.textContent = formatKm(altitude);
-      hudMarker.style.bottom = `${scaleFraction(altitude) * 100}%`;
-      const stage = Math.min(Math.round(key), STAGE_NAMES.length - 1);
-      const stageText = STAGE_NAMES[stage];
-      if (stageText !== lastStageText) {
-        hudStage.textContent = stageText;
-        lastStageText = stageText;
-      }
       dimEl.style.opacity = dim;
 
       // Copy is shown only while the camera is parked at its stop
@@ -437,6 +407,7 @@ function initScene() {
       // So is the invitation to scroll, at every stop that has another after it and room
       // for it under the copy
       const stop = Math.round(key);
+      [...dots.children].forEach((dot, i) => dot.setAttribute("aria-current", i === stop));
       const room = stop < panels.length - 1 && !panels[stop].matches("[data-no-hint], .is-tall");
       scrollHint.classList.toggle("is-hidden", Math.abs(key - stop) >= 0.03 || !room);
     }
@@ -450,7 +421,7 @@ function initScene() {
 
 function initNav() {
   const nav = document.getElementById("nav");
-  // The nav bar and the altitude readout are hidden on the opening screen, and appear
+  // The nav bar and the dots are hidden on the opening screen, and appear
   // once you scroll
   const update = () => {
     const scrolled = window.scrollY > window.innerHeight * 0.35;
@@ -462,7 +433,7 @@ function initNav() {
 }
 
 document.documentElement.classList.add("js");
-buildScale();
+buildDots();
 buildMenu();
 // Links to a section (Contact, the logo) fade there too
 document.querySelectorAll('a[href^="#"]').forEach((link) => {
@@ -479,6 +450,8 @@ scrollHint.addEventListener("click", () => ride(1, 1));
 markTallPanels();
 window.addEventListener("resize", markTallPanels);
 window.addEventListener("load", markTallPanels);
+// Logos and photos load late, and can make a panel taller
+panels.forEach((panel) => panel.addEventListener("load", markTallPanels, true));
 initScrollControl();
 initScene();
 initNav();

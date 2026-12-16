@@ -25,7 +25,7 @@ export default defineConfig({
       // In production, Vite copies public/ to dist/ and the host serves it correctly.
       name: "serve-static-subpages",
       configureServer(server) {
-        const pages = ["VLEO", "HAPS", "linktree", "privacy", "newsletter"];
+        const pages = ["VLEO", "HAPS", "linktree", "privacy", "newsletter", "careers"];
         server.middlewares.use((req, res, next) => {
           // The newsletter page is opened with a query (?confirm=...), which is not part of the path
           const [pathname, query] = req.url.split("?");

@@ -53,17 +53,8 @@
       </nav>
     </header>
 
-    <!-- Instrument readout: altitude and the altimeter -->
-    <aside class="hud" aria-label="Journey position">
-      <div class="hud-readout">
-        <p class="label">Altitude</p>
-        <p class="hud-alt" id="hud-alt">600 km</p>
-        <p class="label hud-stage" id="hud-stage">Low Earth orbit</p>
-      </div>
-      <div class="hud-scale" id="hud-scale">
-        <span class="hud-scale-marker" id="hud-marker"></span>
-      </div>
-    </aside>
+    <!-- A line of dots, one per stop: shows where you are, and jumps to a stop. Filled in by main.js -->
+    <nav class="dots" id="dots" aria-label="Sections"></nav>
 
     <!-- Invitation to scroll, shown at every stop that has another after it (and no data-no-hint) -->
     <button class="scroll-hint label" id="scroll-hint" type="button">Scroll</button>
@@ -128,18 +119,18 @@
             </li>
           </ul>
           <aside class="growing" aria-label="Join the team">
-            <p class="label">We are growing</p>
-            <p>We are growing the team, actively hiring founding engineers and advisors across space, energy, and photonics.</p>
-            <a href="#contact">Get in touch</a>
+            <p class="label">We are hiring founding engineers</p>
+            <p class="growing-role"><a href="/careers/#chief-engineer-lasers">Chief Engineer, Lasers</a></p>
+            <p>More roles coming in 2027. <a href="#contact">Get in touch</a></p>
           </aside>
           </div>
           <p class="label experience">Experience from</p>
           <ul class="logo-row experience">
-            <li><img src="/assets/images/logos/esa.png" alt="ESA" style="--h: 26px" loading="lazy" /></li>
-            <li><img src="/assets/images/logos/cern.png" alt="CERN" style="--h: 58px" loading="lazy" /></li>
-            <li><img src="/assets/images/logos/allspace.png" alt="All.Space" style="--h: 18px" loading="lazy" /></li>
-            <li><img src="/assets/images/logos/edf.png" alt="EDF" style="--h: 26px" loading="lazy" /></li>
-            <li><img src="/assets/images/logos/starion.png" alt="Starion" style="--h: 14px" loading="lazy" /></li>
+            <li><img src="/assets/images/logos/esa.png" alt="ESA" style="--h: 28px" loading="lazy" /></li>
+            <li><img src="/assets/images/logos/cern.png" alt="CERN" style="--h: 48px" loading="lazy" /></li>
+            <li><img src="/assets/images/logos/allspace.png" alt="All.Space" style="--h: 17px" loading="lazy" /></li>
+            <li><img src="/assets/images/logos/edf.png" alt="EDF" style="--h: 34px" loading="lazy" /></li>
+            <li><img src="/assets/images/logos/starion.png" alt="Starion" style="--h: 13px" loading="lazy" /></li>
           </ul>
           <p class="label supported">Supported by</p>
           <ul class="logo-row supported">
@@ -170,7 +161,10 @@
         </div>
         <footer class="footer">
           <p>&copy; <span id="year"></span> NEOWATT Ltd. Registered company in Scotland.</p>
-          <a href="/privacy/">Privacy</a>
+          <div class="footer-links">
+            <a href="/careers/">Careers</a>
+            <a href="/privacy/">Privacy</a>
+          </div>
         </footer>
       </section>
     </main>

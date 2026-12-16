@@ -36,7 +36,7 @@ npm run preview    # serve the built dist/ locally
 - `index.html` — the page entry (Vite root). Holds all the copy, one `<section
   class="panel">` per stop, and the SEO/Open Graph meta tags.
 - `src/main.js` — maps scroll position to the camera (a pause at each panel, then
-  a ride to the next), plus the menu, altitude readout and newsletter form.
+  a ride to the next), plus the menu, the line of dots (one per panel) and newsletter form.
 - `src/scene.js` — the three.js scene: Earth, satellites, power beams, and one
   camera keyframe per panel in `KEYS`. Adding or removing a panel in `index.html`
   needs a matching keyframe here.
@@ -49,6 +49,8 @@ npm run preview    # serve the built dist/ locally
   - `HAPS/`, `VLEO/`, `linktree/`, `privacy/`, `scan/` — standalone static
     sub-pages (dev-server middleware in `vite.config.js` mirrors this locally).
     They use the logo and favicon from `assets/`.
+  - `careers/` — the careers page. A job's copy appears twice, on the page and in its
+    JSON-LD for Google: change both. The role is also named in the team panel of `index.html`.
   - `newsletter/` — where the links in our emails land: `?confirm=<token>` and
     `?unsubscribe=<token>`. It calls the sign-up script.
 - `apps-script/newsletter.gs` — the Google Apps Script behind the newsletter (sign-up,
